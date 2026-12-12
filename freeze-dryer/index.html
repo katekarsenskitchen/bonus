@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Freeze-Dry Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* One narrow column, sticky tab bar, cards. Palette: deep blueberry ink, frost paper, apricot accent. */
+:root{
+  --bg:#f4f6f9; --surface:#ffffff; --fg:#1b2440; --muted:#5d6782; --line:#dde2ec;
+  --ink:#2b3a75; --ink-on:#ffffff; --accent:#e8893a; --accent-soft:#fdeedf;
+  --good:#2f7d4f; --part:#b7791f; --bad:#b4432a; --chip:#eaeef6;
+  --shadow:0 1px 2px rgba(27,36,64,.08),0 6px 18px rgba(27,36,64,.06);
+  --display:'Bricolage Grotesque','Trebuchet MS',system-ui,sans-serif;
+  --body:'Figtree',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1424; --surface:#182036; --fg:#e8ecf6; --muted:#a3acc6; --line:#2a3452;
+  --ink:#9fb2ff; --ink-on:#0f1424; --accent:#f2a65e; --accent-soft:#3a2a17;
+  --good:#72c28f; --part:#e2b04f; --bad:#e58a6f; --chip:#222b45;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.25); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1424; --surface:#182036; --fg:#e8ecf6; --muted:#a3acc6; --line:#2a3452;
+  --ink:#9fb2ff; --ink-on:#0f1424; --accent:#f2a65e; --accent-soft:#3a2a17;
+  --good:#72c28f; --part:#e2b04f; --bad:#e58a6f; --chip:#222b45;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.25); color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 var(--body)}
+.wrap{max-width:680px;margin:0 auto;padding:0 16px 96px}
+header{padding:28px 0 12px}
+.kicker{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:600}
+h1{font:700 32px/1.1 var(--display);margin:6px 0 8px}
+h2{font:700 21px/1.2 var(--display);margin:22px 0 10px}
+p.lead{color:var(--muted);margin:0}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;gap:6px;overflow-x:auto;padding:10px 0;border-bottom:1px solid var(--line)}
+nav button{flex:0 0 auto;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:8px 14px;font:600 14px var(--body);cursor:pointer}
+nav button[aria-selected="true"]{background:var(--ink);color:var(--ink-on);border-color:var(--ink)}
+section{display:none}section.on{display:block}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:10px 0;box-shadow:var(--shadow)}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--fg);font:15px var(--body)}
+label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:10px 0 4px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{border:0;background:var(--ink);color:var(--ink-on);border-radius:10px;padding:11px 16px;font:600 15px var(--body);cursor:pointer;margin-top:12px}
+.btn.ghost{background:var(--chip);color:var(--fg)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{border:1px solid var(--line);background:var(--chip);border-radius:999px;padding:5px 11px;font-size:13px;cursor:pointer;color:var(--fg)}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#1b1206}
+.badge{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:2px 9px;margin-left:6px}
+.yes{background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)}
+.part{background:color-mix(in srgb,var(--part) 20%,transparent);color:var(--part)}
+.no{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}
+.food h3{font:700 17px var(--display);margin:0}
+.food dl{margin:8px 0 0;display:grid;grid-template-columns:110px 1fr;gap:4px 10px;font-size:14px}
+.food dt{color:var(--muted)}.food dd{margin:0}
+.result{background:var(--accent-soft);border-radius:12px;padding:12px 14px;margin-top:12px;font-size:15px}
+.muted{color:var(--muted);font-size:14px}
+ol.steps{padding-left:20px}ol.steps li{margin:6px 0}
+.list-item{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.x{background:none;border:0;color:var(--muted);cursor:pointer;font-size:18px;line-height:1}
+.empty{color:var(--muted);text-align:center;padding:24px 0}
+footer{color:var(--muted);font-size:12px;margin-top:28px}
+.theme{position:absolute;right:16px;top:16px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 12px;color:var(--fg);cursor:pointer;font:600 13px var(--body)}
+</style>
+</head>
+<body>
+<button class="theme" id="themeBtn" type="button" aria-label="Switch light or dark theme">Theme</button>
+<div class="wrap">
+<header>
+  <div class="kicker">Bonus · Kate Karsen's Pantry</div>
+  <h1>Freeze-Dry Planner</h1>
+  <p class="lead">The free companion to <em>The Freeze Dryer Cookbook for Beginners</em>. Look up a food, work out the water to bring it back, log every batch and keep your pantry in order.</p>
+</header>
+<nav role="tablist">
+  <button role="tab" data-t="chart" aria-selected="true">Food chart</button>
+  <button role="tab" data-t="water">Rehydrate</button>
+  <button role="tab" data-t="method">6 steps</button>
+  <button role="tab" data-t="log">Batch log</button>
+  <button role="tab" data-t="pantry">My pantry</button>
+</nav>
+
+<section id="chart" class="on">
+  <h2>A-to-Z food chart</h2>
+  <input id="q" type="search" placeholder="Search a food, like peaches or rice" aria-label="Search a food">
+  <div class="chips" id="filters"></div>
+  <div id="foods"></div>
+  <p class="muted">Times and loads depend on your machine. Always follow your machine's manual and do the dryness check before packing.</p>
+</section>
+
+<section id="water">
+  <h2>How much water?</h2>
+  <div class="card">
+    <p class="muted" style="margin-top:0">The simplest starting point: the water to add back is about the weight the food lost in the machine. Weigh the tray before and after.</p>
+    <div class="row">
+      <div><label for="wBefore">Weight before (oz)</label><input id="wBefore" type="number" min="0" step="0.1" inputmode="decimal"></div>
+      <div><label for="wAfter">Weight after (oz)</label><input id="wAfter" type="number" min="0" step="0.1" inputmode="decimal"></div>
+    </div>
+    <label for="wPortion">Dry amount you want to rehydrate (oz)</label>
+    <input id="wPortion" type="number" min="0" step="0.1" inputmode="decimal">
+    <div class="result" id="wRes">Enter the two weights to see the water to add.</div>
+    <p class="muted">Add a little less water first, wait, then add more if needed. It is easy to add water and hard to take it away.</p>
+  </div>
+  <h2>Starting amounts by food type</h2>
+  <div id="ratios"></div>
+</section>
+
+<section id="method">
+  <h2>The 6-step method</h2>
+  <div class="card">
+    <ol class="steps">
+      <li><strong>Prep.</strong> Wash, cook or blend. Cut to an even size so every piece dries at the same speed.</li>
+      <li><strong>Spread on trays.</strong> One even layer, pieces not piled. Keep within your manual's load limit.</li>
+      <li><strong>Pre-freeze.</strong> Freeze the loaded trays until solid if your machine allows it. It can shorten the run.</li>
+      <li><strong>Freeze-dry and check.</strong> Run the normal cycle. Break open the thickest pieces from several spots: no cold, soft or chewy centers. If in doubt, add drying time.</li>
+      <li><strong>Pack promptly.</strong> Pack as soon as the batch is done, in mylar bags or jars with an oxygen absorber. Seal and label with food and date.</li>
+      <li><strong>Rehydrate and serve.</strong> Add water a little at a time, wait, then finish the dish. Foods that were raw before drying must be fully cooked after rehydrating.</li>
+    </ol>
+  </div>
+  <div class="card">
+    <h3 style="margin:0 0 6px;font:700 17px var(--display)">Safety in one minute</h3>
+    <p class="muted" style="margin:0">Freeze-drying does not kill germs. Raw meat, fish and eggs are still raw after drying: cook them to a safe internal temperature (poultry 165°F, ground meat and egg dishes 160°F) after rehydrating, or freeze-dry them already cooked. Very fatty or very sugary foods dry poorly and store for less time. Storage life depends on the food, how dry it is, the packaging and where you keep it.</p>
+  </div>
+</section>
+
+<section id="log">
+  <h2>Batch log</h2>
+  <div class="card">
+    <div class="row">
+      <div><label for="bFood">Food</label><input id="bFood" placeholder="Strawberry slices"></div>
+      <div><label for="bDate">Date</label><input id="bDate" type="date"></div>
+    </div>
+    <div class="row">
+      <div><label for="bTrays">Trays</label><input id="bTrays" type="number" min="1" step="1" inputmode="numeric"></div>
+      <div><label for="bResult">Result</label><select id="bResult"><option>Perfect</option><option>Needed extra time</option><option>Chewy centers</option><option>Failed</option></select></div>
+    </div>
+    <label for="bNotes">Notes for next time</label>
+    <textarea id="bNotes" rows="2" placeholder="Cut thinner, pre-freeze longer..."></textarea>
+    <button class="btn" id="bAdd" type="button">Save batch</button>
+  </div>
+  <div id="bList"></div>
+</section>
+
+<section id="pantry">
+  <h2>My pantry</h2>
+  <div class="card">
+    <div class="row">
+      <div><label for="pFood">Food</label><input id="pFood" placeholder="Beef stew, 2 servings"></div>
+      <div><label for="pDate">Packed on</label><input id="pDate" type="date"></div>
+    </div>
+    <div class="row">
+      <div><label for="pCont">Container</label><select id="pCont"><option>Mylar bag</option><option>Glass jar</option><option>Other</option></select></div>
+      <div><label for="pWhere">Where</label><input id="pWhere" placeholder="Basement shelf 2"></div>
+    </div>
+    <button class="btn" id="pAdd" type="button">Add to pantry</button>
+  </div>
+  <p class="muted">Oldest first, so you use them in order. Check each pouch before use: if it smells off, feels damp or the food is sticky, do not eat it.</p>
+  <div id="pList"></div>
+</section>
+
+<footer>Your logs stay on this device only. No sign-up, no tracking. © Kate Karsen</footer>
+</div>
+
+<script>
+// Food chart data: status yes = freeze-dries well, part = works with limits, no = skip.
+const FOODS=[
+["Apples","Fruit","yes","Peel or not, core, slice 1/4 inch. Dip in lemon water to limit browning.","Crisp all the way through."],
+["Apricots","Fruit","yes","Halve, pit, slice 1/4 inch.","Thick pieces need the full check."],
+["Avocado","Fruit","part","Mash with lemon juice, spread thin.","High fat: shorter storage, use first."],
+["Bananas","Fruit","yes","Slice 1/4 inch coins.","Ripe bananas give sweeter coins."],
+["Blueberries","Fruit","yes","Cut or pierce every skin.","Whole berries can stay wet inside."],
+["Cherries","Fruit","yes","Pit, check for fragments, halve or slice.","Spread juice thin."],
+["Grapes","Fruit","part","Halve and lay cut side up.","Slow to dry; check every piece."],
+["Mango","Fruit","yes","Peel, cut 1/2 inch chunks.","Great as a snack, dry or rehydrated."],
+["Peaches","Fruit","yes","Peel if you like, slice 1/4 inch.","Lemon dip keeps color."],
+["Pineapple","Fruit","yes","Cut 1/2 inch chunks or thin rings.","Juicy: allow extra time."],
+["Raspberries","Fruit","yes","Rinse gently, keep whole or halve.","Pack loosely, they break."],
+["Strawberries","Fruit","yes","Hull, slice 1/4 inch.","The classic first batch."],
+["Watermelon","Fruit","yes","Cut 3/4 inch cubes, seeds out.","Very wet: give it time."],
+["Applesauce","Fruit","yes","Spread thin or pipe drops.","Turns into crunchy bites."],
+["Broccoli","Vegetables","yes","Small florets, blanch 3 minutes, cool.","Rehydrates well in soups."],
+["Carrots","Vegetables","yes","Coins or dice, blanch 3 minutes.","Even size matters."],
+["Cauliflower","Vegetables","yes","Small florets, blanch 3 minutes.","Good for soups and mash."],
+["Corn","Vegetables","yes","Kernels, cooked or blanched.","Pours like a snack when dry."],
+["Green beans","Vegetables","yes","1 inch pieces, blanch 3 minutes.","Rehydrate in hot water."],
+["Mushrooms","Vegetables","yes","Slice 1/4 inch.","Cook before eating if you prefer."],
+["Onions","Vegetables","yes","Dice small.","Strong smell: run alone."],
+["Peas","Vegetables","yes","Blanch fresh peas; frozen peas can go straight on.","Quick to rehydrate."],
+["Bell peppers","Vegetables","yes","Strips or dice.","No blanching needed."],
+["Potatoes","Vegetables","yes","Cook first: dice, slices or mashed.","Raw potatoes turn dark."],
+["Spinach","Vegetables","yes","Chop, blanch briefly or freeze-dry raw.","Very light: tiny bag."],
+["Sweet potatoes","Vegetables","yes","Cook first, dice or mash.","Mash spreads thin and dries well."],
+["Zucchini","Vegetables","yes","Rounds 1/4 inch.","Best in cooked dishes."],
+["Tomatoes","Vegetables","yes","Slice 1/4 inch or dice.","Powder dry slices for sauce."],
+["Chicken, cooked","Meat & beans","yes","Cook to 165°F, dice or shred, trim fat.","Rehydrate in hot broth; reheat to 165°F."],
+["Ground beef, cooked","Meat & beans","yes","Cook to 160°F, drain and blot fat.","Less fat, longer storage."],
+["Turkey, cooked","Meat & beans","yes","Cook to 165°F, dice small.","Great for soups."],
+["Ham, cooked","Meat & beans","part","Dice small, trim fat.","Salty and fatty parts store less well."],
+["Raw meat or fish","Meat & beans","part","Possible, but it stays raw.","Must be cooked to a safe temperature after rehydrating."],
+["Bacon","Meat & beans","no","Too fatty.","Fat does not freeze-dry and turns rancid."],
+["Beans, cooked","Meat & beans","yes","Cook until soft, drain.","Mash for quick refried beans."],
+["Lentils, cooked","Meat & beans","yes","Cook until soft.","Rehydrate fast."],
+["Eggs, scrambled","Dairy & eggs","yes","Cook through, break into small pieces.","Reheat to 160°F after rehydrating."],
+["Raw eggs","Dairy & eggs","part","Whisk, pour thin.","Still raw: use only in dishes cooked to 160°F."],
+["Yogurt","Dairy & eggs","yes","Drops or a thin layer.","Eat as bites or rehydrate."],
+["Cheese, shredded","Dairy & eggs","part","Shred or cube small.","Fat comes out on the tray; shorter storage."],
+["Milk","Dairy & eggs","part","Pour shallow.","Store cool and use within a shorter time."],
+["Butter","Dairy & eggs","no","Almost pure fat.","Does not dry."],
+["Rice, cooked","Grains & meals","yes","Cook, spread loosely.","Instant rice in minutes."],
+["Pasta, cooked","Grains & meals","yes","Cook al dente, short shapes.","Rehydrate in hot sauce or water."],
+["Oatmeal, cooked","Grains & meals","yes","Cook, spread thin.","Breakfast cups."],
+["Soups and stews","Grains & meals","yes","Cook, cool, spread or pour in a thin layer.","Break into chunks before packing."],
+["Casseroles","Grains & meals","yes","Cook, portion, spread thin.","Rehydrate covered, then reheat."],
+["Broth","Grains & meals","yes","Skim fat, pour shallow.","Becomes a light powder."],
+["Peanut butter","Snacks & sweets","no","Mostly fat.","Will not dry."],
+["Chocolate","Snacks & sweets","no","Fat and sugar.","Melts and stays soft."],
+["Honey, syrup, jam","Snacks & sweets","no","Pure sugar holds water.","Stays sticky."],
+["Hard candy and taffy","Snacks & sweets","part","Small pieces, lots of space.","Puffs up; not for long storage."],
+["Smoothies","Drinks","yes","Blend, pour thin or in drops.","Powder and shake with water."],
+["Coffee, brewed","Drinks","yes","Pour shallow.","Becomes instant coffee powder."]
+];
+const RATIOS=[
+["Fruit slices and berries","About 1/4 cup water per 1/2 cup dry fruit. Cold or room-temperature water, 5 to 10 minutes. Or eat dry."],
+["Vegetables","About 1/2 cup water per 1/2 cup dry vegetables. Hot water, 5 to 10 minutes, or simmer in soup."],
+["Cooked meat and poultry","Equal parts hot water or broth and dry meat by volume. 10 to 15 minutes, then reheat to 165°F."],
+["Rice, pasta and grains","About 1/2 cup boiling water per 1/2 cup dry. Cover, 5 to 10 minutes."],
+["Soups, stews, casseroles","Start with the water the batch lost. Hot water, covered, 10 to 15 minutes, then heat through."],
+["Scrambled eggs","About 2 tablespoons hot water per 1/4 cup dry eggs. 5 minutes, then reheat to 160°F."],
+["Powders (smoothies, broth, coffee)","Stir powder into water a little at a time until it tastes right."]
+];
+const $=s=>document.querySelector(s);
+function load(k){try{return JSON.parse(localStorage.getItem(k)||'[]')}catch(e){return[]}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+// Tabs
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===b.dataset.t));
+  try{localStorage.setItem('fdp_tab',b.dataset.t)}catch(e){}
+}));
+try{const t=localStorage.getItem('fdp_tab');if(t){const b=document.querySelector('nav button[data-t="'+t+'"]');if(b)b.click()}}catch(e){}
+// Theme
+$('#themeBtn').addEventListener('click',()=>{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=dark?'light':'dark';try{localStorage.setItem('fdp_theme',r.dataset.theme)}catch(e){}});
+try{const th=localStorage.getItem('fdp_theme');if(th)document.documentElement.dataset.theme=th}catch(e){}
+// Chart
+const groups=['All',...new Set(FOODS.map(f=>f[1]))];let grp='All';
+$('#filters').innerHTML=groups.map(g=>'<button class="chip'+(g==='All'?' on':'')+'" data-g="'+g+'" type="button">'+g+'</button>').join('');
+$('#filters').addEventListener('click',e=>{const g=e.target.dataset.g;if(!g)return;grp=g;document.querySelectorAll('#filters .chip').forEach(c=>c.classList.toggle('on',c.dataset.g===g));renderFoods()});
+$('#q').addEventListener('input',renderFoods);
+const LBL={yes:['Works well','yes'],part:['Works with limits','part'],no:['Skip it','no']};
+function renderFoods(){const q=$('#q').value.trim().toLowerCase();
+  const list=FOODS.filter(f=>(grp==='All'||f[1]===grp)&&(!q||f[0].toLowerCase().includes(q))).sort((a,b)=>a[0].localeCompare(b[0]));
+  $('#foods').innerHTML=list.length?list.map(f=>'<div class="card food"><h3>'+esc(f[0])+'<span class="badge '+LBL[f[2]][1]+'">'+LBL[f[2]][0]+'</span></h3><dl><dt>Prep</dt><dd>'+esc(f[3])+'</dd><dt>Good to know</dt><dd>'+esc(f[4])+'</dd></dl></div>').join(''):'<p class="empty">No food found. Try another word.</p>'}
+renderFoods();
+// Water
+function calcW(){const b=parseFloat($('#wBefore').value),a=parseFloat($('#wAfter').value),p=parseFloat($('#wPortion').value);
+  if(!(b>0&&a>0&&b>a)){$('#wRes').textContent='Enter the two weights to see the water to add.';return}
+  const lost=b-a;const perOz=lost/a;let txt='The batch lost '+lost.toFixed(1)+' oz of water: about '+perOz.toFixed(1)+' oz of water for every 1 oz of dry food.';
+  if(p>0){const w=p*perOz;txt+=' For '+p+' oz dry, start with '+w.toFixed(1)+' fl oz (about '+(w/8).toFixed(2)+' cup) of water.'}
+  $('#wRes').textContent=txt}
+['#wBefore','#wAfter','#wPortion'].forEach(s=>$(s).addEventListener('input',calcW));
+$('#ratios').innerHTML=RATIOS.map(r=>'<div class="card"><strong>'+r[0]+'</strong><div class="muted">'+r[1]+'</div></div>').join('');
+// Batch log
+const today=()=>new Date().toISOString().slice(0,10);$('#bDate').value=today();$('#pDate').value=today();
+function renderLog(){const l=load('fdp_log');$('#bList').innerHTML=l.length?l.map((x,i)=>'<div class="card list-item"><div><strong>'+esc(x.food)+'</strong> <span class="muted">'+esc(x.date)+' · '+esc(x.trays||'?')+' trays</span><div>'+esc(x.result)+'</div>'+(x.notes?'<div class="muted">'+esc(x.notes)+'</div>':'')+'</div><button class="x" data-i="'+i+'" aria-label="Delete batch">×</button></div>').join(''):'<p class="empty">No batches yet. Your first one goes here.</p>'}
+$('#bAdd').addEventListener('click',()=>{const food=$('#bFood').value.trim();if(!food)return;const l=load('fdp_log');l.unshift({food,date:$('#bDate').value,trays:$('#bTrays').value,result:$('#bResult').value,notes:$('#bNotes').value.trim()});save('fdp_log',l);$('#bFood').value='';$('#bNotes').value='';renderLog()});
+$('#bList').addEventListener('click',e=>{const i=e.target.dataset.i;if(i===undefined)return;const l=load('fdp_log');l.splice(+i,1);save('fdp_log',l);renderLog()});
+renderLog();
+// Pantry
+function renderPantry(){const l=load('fdp_pantry').sort((a,b)=>a.date.localeCompare(b.date));$('#pList').innerHTML=l.length?l.map(x=>'<div class="card list-item"><div><strong>'+esc(x.food)+'</strong><div class="muted">Packed '+esc(x.date)+' · '+esc(x.cont)+(x.where?' · '+esc(x.where):'')+'</div></div><button class="x" data-id="'+x.id+'" aria-label="Remove from pantry">×</button></div>').join(''):'<p class="empty">Your pantry is empty. Add your first pouch.</p>'}
+$('#pAdd').addEventListener('click',()=>{const food=$('#pFood').value.trim();if(!food)return;const l=load('fdp_pantry');l.push({id:Date.now(),food,date:$('#pDate').value||today(),cont:$('#pCont').value,where:$('#pWhere').value.trim()});save('fdp_pantry',l);$('#pFood').value='';renderPantry()});
+$('#pList').addEventListener('click',e=>{const id=e.target.dataset.id;if(!id)return;save('fdp_pantry',load('fdp_pantry').filter(x=>String(x.id)!==id));renderPantry()});
+renderPantry();
+</script>
+</body>
+</html>
